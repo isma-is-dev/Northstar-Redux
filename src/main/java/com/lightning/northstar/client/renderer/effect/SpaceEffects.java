@@ -86,6 +86,7 @@ public class SpaceEffects extends DimensionSpecialEffects implements NorthstarDi
         if (orbitSky) {
             renderOrbitSun(level, partialTick, modelViewMatrix);
         }
+        NightSky.render(level, partialTick, modelViewMatrix);
         return true;
     }
 
