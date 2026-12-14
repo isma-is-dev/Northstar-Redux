@@ -42,8 +42,12 @@ public class SpaceEffects extends DimensionSpecialEffects implements NorthstarDi
         starBuffer3 = createStars(2500, 92410L);
     }
 
+    /** True for the orbit effects: no ground, and the sun is drawn as a disc. */
+    private final boolean orbitSky;
+
     public SpaceEffects(float cloudLevel, boolean hasGround, SkyType skyType, boolean forceBrightLightmap, boolean constantAmbientLight) {
         super(cloudLevel, hasGround, skyType, forceBrightLightmap, constantAmbientLight);
+        this.orbitSky = !hasGround;
     }
 
     public SpaceEffects(boolean hasGround) {
@@ -79,7 +83,26 @@ public class SpaceEffects extends DimensionSpecialEffects implements NorthstarDi
         PoseStack pose = new PoseStack();
         pose.mulPose(modelViewMatrix);
         renderPlanetsAndStars(level, partialTick, pose, camera, projectionMatrix, skyFogSetup);
+        if (orbitSky) {
+            renderOrbitSun(level, partialTick, modelViewMatrix);
+        }
         return true;
+    }
+
+    /**
+     * Orbits show the sun of the planet they orbit, at the same size as on its surface.
+     * Earth orbit keeps the vanilla sky and is left alone.
+     */
+    private static void renderOrbitSun(ClientLevel level, float partialTick, Matrix4f modelViewMatrix) {
+        float size = switch (level.dimension().location().getPath()) {
+            case "mercury_orbit" -> MercuryEffects.MERCURY_SIZE;
+            case "venus_orbit" -> MercuryEffects.VENUS_SIZE;
+            case "mars_orbit" -> MercuryEffects.MARS_SIZE;
+            default -> 0f;
+        };
+        if (size > 0) {
+            MercuryEffects.renderSun(level, partialTick, modelViewMatrix, size, 1f);
+        }
     }
 
     public static boolean shouldSkipCustomFog() {
