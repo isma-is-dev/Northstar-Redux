@@ -7,6 +7,17 @@
 ## Issues/Suggestions:
 Make sure that no existing issue matches the bug or feature and that it isn't planned down below. [new GitHub issue](https://github.com/Astronauts-of-Create/Northstar-Redux/issues/new).
 
+## Building
+
+`src/generated/` is ignored by git and holds the datagen output (dimension types, worldgen,
+recipes, tags). **Run the data generator before packaging**, or the jar will miss
+`data/northstar/dimension_type` and the game will fail while loading registries:
+
+```sh
+./gradlew runData
+./gradlew build
+```
+
 ## Contributing guidelines:
 - Use an IDE, specifically IntelliJ IDEA. The community edition is free and can be downloaded [here](https://www.jetbrains.com/idea/download/).
 - Only make changes based off of the default branch unless those changes apply to code specific to a branch. This makes it easier to manage and merge to other branches.
