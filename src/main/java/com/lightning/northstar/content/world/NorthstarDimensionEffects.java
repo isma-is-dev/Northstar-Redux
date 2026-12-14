@@ -9,7 +9,8 @@ public class NorthstarDimensionEffects {
             SPACE = key("space"),
             ORBIT = key("orbit"),
             MARS = key("mars"),
-            VENUS = key("venus");
+            VENUS = key("venus"),
+            MERCURY = key("mercury");
 
     private static ResourceLocation key(String path) {
         return Northstar.asResource(path);

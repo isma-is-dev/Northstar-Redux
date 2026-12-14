@@ -52,7 +52,7 @@ public class NorthstarDimensionTypes {
         ));
 
         context.register(MERCURY, create(
-                NorthstarDimensionEffects.SPACE,
+                NorthstarDimensionEffects.MERCURY,
                 true,
                 512
         ));

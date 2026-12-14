@@ -7,6 +7,7 @@ import com.lightning.northstar.client.renderer.RemainingOxygenOverlay;
 import com.lightning.northstar.client.renderer.armor.SpaceSuitFirstPersonRenderer;
 import com.lightning.northstar.client.renderer.armor.SpaceSuitLayerRenderer;
 import com.lightning.northstar.client.renderer.effect.MarsEffects;
+import com.lightning.northstar.client.renderer.effect.MercuryEffects;
 import com.lightning.northstar.client.renderer.effect.SpaceEffects;
 import com.lightning.northstar.client.renderer.effect.VenusEffects;
 import com.lightning.northstar.config.NorthstarConfigs;
@@ -75,6 +76,7 @@ public class NorthstarClient {
         event.register(NorthstarDimensionEffects.ORBIT, new SpaceEffects(false));
         event.register(NorthstarDimensionEffects.MARS, new MarsEffects());
         event.register(NorthstarDimensionEffects.VENUS, new VenusEffects());
+        event.register(NorthstarDimensionEffects.MERCURY, new MercuryEffects());
     }
 
     @SubscribeEvent
