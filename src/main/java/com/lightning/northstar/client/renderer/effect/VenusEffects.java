@@ -32,6 +32,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -60,6 +61,16 @@ public class VenusEffects extends SpaceEffects implements NorthstarDimensionEffe
                 rainSizeZ[i << 5 | j] = f / f2;
             }
         }
+    }
+
+    @Override
+    public boolean renderSky(ClientLevel level, int ticks, float partialTick, Matrix4f modelViewMatrix,
+                             Camera camera, Matrix4f projectionMatrix, boolean isFoggy, Runnable skyFogSetup) {
+        boolean handled = super.renderSky(level, ticks, partialTick, modelViewMatrix, camera,
+                projectionMatrix, isFoggy, skyFogSetup);
+        // The sulfuric haze lets the disc through, slightly dimmed.
+        MercuryEffects.renderSun(level, partialTick, modelViewMatrix, MercuryEffects.VENUS_SIZE, 0.85f);
+        return handled;
     }
 
     @Override

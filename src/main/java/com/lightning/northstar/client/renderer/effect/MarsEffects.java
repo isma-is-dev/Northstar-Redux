@@ -27,6 +27,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -51,6 +52,15 @@ public class MarsEffects extends SpaceEffects {
                 rainSizeZ[i << 5 | j] = f / f2;
             }
         }
+    }
+
+    @Override
+    public boolean renderSky(ClientLevel level, int ticks, float partialTick, Matrix4f modelViewMatrix,
+                             Camera camera, Matrix4f projectionMatrix, boolean isFoggy, Runnable skyFogSetup) {
+        boolean handled = super.renderSky(level, ticks, partialTick, modelViewMatrix, camera,
+                projectionMatrix, isFoggy, skyFogSetup);
+        MercuryEffects.renderSun(level, partialTick, modelViewMatrix, MercuryEffects.MARS_SIZE, 1.0f);
+        return handled;
     }
 
     @Override
