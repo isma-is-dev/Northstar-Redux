@@ -18,6 +18,16 @@ recipes, tags). **Run the data generator before packaging**, or the jar will mis
 ./gradlew build
 ```
 
+## Night sky events (fork)
+
+All Northstar skies show comets, shooting stars and meteors at night. Their rate is controlled by
+the `northstarSkyEventFrequency` game rule (integer, default `1`): `0` turns them off, `1` is
+the normal rate and higher values (up to `10`) make them proportionally more frequent:
+
+```
+/gamerule northstarSkyEventFrequency 5
+```
+
 ## Contributing guidelines:
 - Use an IDE, specifically IntelliJ IDEA. The community edition is free and can be downloaded [here](https://www.jetbrains.com/idea/download/).
 - Only make changes based off of the default branch unless those changes apply to code specific to a branch. This makes it easier to manage and merge to other branches.

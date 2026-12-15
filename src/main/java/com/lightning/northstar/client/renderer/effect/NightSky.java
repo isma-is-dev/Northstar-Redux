@@ -1,5 +1,6 @@
 package com.lightning.northstar.client.renderer.effect;
 
+import com.lightning.northstar.content.NorthstarGameRules;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -9,7 +10,6 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.math.Axis;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.util.Mth;
@@ -23,29 +23,44 @@ import java.util.Random;
  *
  * <p>Everything is a pure function of game time and seeds, so no block entity or packet is needed:
  * a given night always shows the same comets drifting slowly, while shooting stars and meteors
- * appear in deterministic time slots. The events are drawn additively on the same celestial frame
- * the stars use, so they set and rise with the rest of the sky.
+ * appear in deterministic time slots. Events are placed in the local horizon frame (world +Y is up)
+ * so they are always visible in the night sky, including at midnight when the celestial star map
+ * has rotated upside down.
+ *
+ * <p>The {@code northstarSkyEventFrequency} game rule scales how often they appear: 0 disables all
+ * events, 1 is the normal rate and values up to 10 multiply the rate (and the number of comets).
  */
 public final class NightSky {
 
     private static final float RADIUS = 90f;
-    private static final int SHOOTING_SLOT = 70;
-    private static final int METEOR_SLOT = 520;
+    private static final int SHOOTING_SLOT = 32;
+    private static final int METEOR_SLOT = 220;
+    private static final float SHOOTING_MAX_DURATION = 28f;
+    private static final float METEOR_MAX_DURATION = 54f;
 
     private NightSky() {
     }
 
     /** Called from the sky renderers; does nothing during the day. */
     public static void render(ClientLevel level, float partialTick, Matrix4f modelViewMatrix) {
-        float night = Mth.clamp((level.getSkyDarken(partialTick) - 0.45f) / 0.35f, 0f, 1f);
+        // getSkyDarken is 1.0 at noon and 0.2 at midnight: night is the low end of the range.
+        float night = Mth.clamp((0.55f - level.getSkyDarken(partialTick)) / 0.25f, 0f, 1f);
         if (night <= 0f) {
             return;
         }
 
+        int frequency = Mth.clamp(
+                level.getGameRules().getInt(NorthstarGameRules.SKY_EVENT_FREQUENCY),
+                NorthstarGameRules.SKY_EVENT_FREQUENCY_MIN,
+                NorthstarGameRules.SKY_EVENT_FREQUENCY_MAX);
+        if (frequency <= 0) {
+            return;
+        }
+
+        // Events live in the local horizon frame (world +Y = up): unlike the celestial star map,
+        // they must stay visible during the night instead of following the sun below the horizon.
         PoseStack pose = new PoseStack();
         pose.mulPose(modelViewMatrix);
-        pose.mulPose(Axis.YP.rotationDegrees(-90f));
-        pose.mulPose(Axis.XP.rotationDegrees(level.getTimeOfDay(partialTick) * 360f));
         Matrix4f m = pose.last().pose();
 
         float now = level.getDayTime() + partialTick;
@@ -58,9 +73,9 @@ public final class NightSky {
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
 
         BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        renderComets(level, partialTick, m, bb, night);
-        renderShootingStars(now, m, bb, night);
-        renderMeteors(now, m, bb, night);
+        renderComets(level, partialTick, m, bb, night, frequency);
+        renderShootingStars(now, m, bb, night, frequency);
+        renderMeteors(now, m, bb, night, frequency);
 
         MeshData mesh = bb.build();
         if (mesh != null) {
@@ -73,17 +88,18 @@ public final class NightSky {
         RenderSystem.disableBlend();
     }
 
-    private static void renderComets(ClientLevel level, float partialTick, Matrix4f m, BufferBuilder bb, float night) {
+    private static void renderComets(ClientLevel level, float partialTick, Matrix4f m, BufferBuilder bb, float night, int frequency) {
         long day = Math.floorDiv(level.getDayTime(), 24000L);
         float tod = level.getTimeOfDay(partialTick);
         float progress = Mth.clamp((tod - 0.25f) / 0.5f, 0f, 1f);
-        for (int i = 0; i < 2; i++) {
+        int candidates = 2 * frequency;
+        for (int i = 0; i < candidates; i++) {
             Random rnd = new Random(day * 7919L + i * 104729L + 17L);
-            if (rnd.nextFloat() > 0.65f) {
+            if (rnd.nextFloat() > 0.75f) {
                 continue;
             }
             float az = rnd.nextFloat() * Mth.TWO_PI;
-            float el = 0.45f + rnd.nextFloat() * 0.6f;
+            float el = 0.35f + rnd.nextFloat() * 0.55f;
             float drift = (rnd.nextFloat() * 0.25f + 0.1f) * (rnd.nextBoolean() ? 1f : -1f);
             az += progress * drift;
 
@@ -101,15 +117,17 @@ public final class NightSky {
         }
     }
 
-    private static void renderShootingStars(float now, Matrix4f m, BufferBuilder bb, float night) {
-        int slot = Mth.floor(now / SHOOTING_SLOT);
-        for (int k = slot; k >= slot - 2; k--) {
+    private static void renderShootingStars(float now, Matrix4f m, BufferBuilder bb, float night, int frequency) {
+        float slotLength = (float) SHOOTING_SLOT / frequency;
+        int slot = Mth.floor(now / slotLength);
+        int lookback = Mth.ceil(SHOOTING_MAX_DURATION / slotLength) + 1;
+        for (int k = slot; k >= slot - lookback; k--) {
             Random rnd = new Random(k * 341873128712L + 0x5DEECE66DL);
-            if (rnd.nextFloat() > 0.55f) {
+            if (rnd.nextFloat() > 0.7f) {
                 continue;
             }
-            float start = k * SHOOTING_SLOT + rnd.nextFloat() * (SHOOTING_SLOT - 24f);
-            float duration = 10f + rnd.nextFloat() * 12f;
+            float start = (k + rnd.nextFloat() * 0.75f) * slotLength;
+            float duration = 14f + rnd.nextFloat() * 14f;
             float age = now - start;
             if (age < 0f || age > duration) {
                 continue;
@@ -130,15 +148,17 @@ public final class NightSky {
         }
     }
 
-    private static void renderMeteors(float now, Matrix4f m, BufferBuilder bb, float night) {
-        int slot = Mth.floor(now / METEOR_SLOT);
-        for (int k = slot; k >= slot - 1; k--) {
+    private static void renderMeteors(float now, Matrix4f m, BufferBuilder bb, float night, int frequency) {
+        float slotLength = (float) METEOR_SLOT / frequency;
+        int slot = Mth.floor(now / slotLength);
+        int lookback = Mth.ceil(METEOR_MAX_DURATION / slotLength) + 1;
+        for (int k = slot; k >= slot - lookback; k--) {
             Random rnd = new Random(k * 918273645L + 99L);
-            if (rnd.nextFloat() > 0.4f) {
+            if (rnd.nextFloat() > 0.55f) {
                 continue;
             }
-            float start = k * METEOR_SLOT + rnd.nextFloat() * (METEOR_SLOT - 60f);
-            float duration = 26f + rnd.nextFloat() * 18f;
+            float start = (k + rnd.nextFloat() * 0.7f) * slotLength;
+            float duration = 34f + rnd.nextFloat() * 20f;
             float age = now - start;
             if (age < 0f || age > duration) {
                 continue;

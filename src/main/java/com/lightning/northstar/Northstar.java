@@ -71,6 +71,7 @@ public class Northstar {
     }
 
     public Northstar(IEventBus eventBus, ModContainer container) {
+        NorthstarGameRules.register();
         REGISTRATE.registerEventListeners(eventBus);
 
         NorthstarArmorMaterials.register(eventBus);
